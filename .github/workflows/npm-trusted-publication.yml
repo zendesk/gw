@@ -20,6 +20,11 @@ on:
         required: true
         type: string
         default: npm-publish
+      ignore-scripts-on-initial-publish:
+        description: Pass --ignore-scripts to the initial placeholder `npm publish` (skips prepack, prepare, etc.)
+        required: false
+        type: boolean
+        default: false
     secrets:
       NPM_TOKEN:
         required: true
@@ -88,11 +93,19 @@ jobs:
           PACKAGE_JSON_FILE_PATH: ${{ inputs.package-json-file-path }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_TOTP_DEVICE: ${{ secrets.NPM_TOTP_DEVICE }}
+          IGNORE_SCRIPTS: ${{ inputs.ignore-scripts-on-initial-publish }}
         run: |
           set -euo pipefail
+          publish_args=(--access public)
+          if [[ "$IGNORE_SCRIPTS" == "true" ]]; then
+            publish_args+=(--ignore-scripts)
+          fi
           otp="$(oathtool --base32 --totp "$NPM_TOTP_DEVICE")"
           npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
-          npm publish --prefix "$(dirname "$PACKAGE_JSON_FILE_PATH")" --access public --otp "$otp"
+          # Pass the folder as a positional "./<dir>" argument: `npm publish --prefix <dir>` does not
+          # change which package is published (npm packs the current directory), and a bare folder
+          # name would be interpreted as a registry package name / GitHub shorthand.
+          npm publish "./$(dirname "$PACKAGE_JSON_FILE_PATH")" "${publish_args[@]}" --otp "$otp"
           echo "Sleeping for 15 seconds for npmjs to reflect the new $PACKAGE_NAME package, so that the trusted publisher can be configured"
           sleep 15
 
