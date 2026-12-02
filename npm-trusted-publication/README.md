@@ -55,6 +55,7 @@ Re-running the workflow is idempotent: existing packages skip the placeholder pu
 | `repository` | Yes | — | Caller repository in `owner/repo` format |
 | `package-json-file-path` | No | `package.json` | Relative path to `package.json` from the repository root |
 | `github-environment` | No | `npm-publish` | GitHub environment name registered with the npm trusted publisher |
+| `ignore-scripts-on-initial-publish` | No | `false` | Pass `--ignore-scripts` to the initial placeholder `npm publish`. Use when the package has lifecycle scripts (for example `prepack` running `pnpm`/`tsc`) that cannot run because the workflow does not install dependencies. Note that the package contents are published unbuilt; for packages without a `files` allowlist, prefer a minimal placeholder `package.json` via `package-json-file-path`. |
 
 ## Caller workflow requirements
 
